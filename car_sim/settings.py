@@ -1,6 +1,6 @@
 import math
 
-# vehacle movement uses grid cells as distance units
+# Vehicle movement uses grid cells as distance units
 
 TIME_STEP = 0.1
 MAX_SPEED = 1.5
