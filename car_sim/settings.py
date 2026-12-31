@@ -1,0 +1,31 @@
+import math
+
+# vehacle movement uses grid cells as distance units
+
+TIME_STEP = 0.1
+MAX_SPEED = 1.5
+MAX_ACCELERATOIN = 2.0
+MAX_BRAKING = 3.0
+MAX_STERING_ANGLE = math.radians(50)
+WHEEL_BASE = 0.45
+
+# car addvances to the next route point inside this distance
+
+WAYPOINT_RADIUS = 0.38
+GOAL_RADIUS = 0.40
+MAX_EPISODE_STEPS = 1200
+
+CELL_SIZE = 36
+WINDOW_PADDING = 16
+HUD_HEIGHT = 88
+FRAME_RATE = 60
+
+BACKGROUND_COLOR = (24, 30, 28)
+ROAD_COLOR = (226, 231, 235)
+WALL_COLOR = (55, 66, 78)
+GRID_COLOR = (185, 295, 203)
+ROUTE_COLOR = (38, 126, 170)
+START_COLOR = (47, 118, 89)
+GOAL_COLOR = (190, 93, 62)
+CAR_COLOR = (35, 91, 150)
+TEXT_COLOR = (245, 247, 249)
