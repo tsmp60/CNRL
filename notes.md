@@ -44,3 +44,48 @@ test_path_starts_and_ends_correctly (test_pathfinding.PathfindingTests.test_path
 Ran 5 tests in 0.008s
 
 OK
+
+# now PPO training script (train.py)
+python -m car_sim.train
+Using cpu device
+Wrapping the env in a DummyVecEnv.
+---------------------------------
+| rollout/           |          |
+|    ep_len_mean     | 184      |
+|    ep_rew_mean     | -15.5    |
+| time/              |          |
+|    fps             | 1231     |
+|    iterations      | 1        |
+|    time_elapsed    | 0        |
+|    total_timesteps | 1024     |
+---------------------------------
+-------------at the end------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 256         |
+|    ep_rew_mean          | -11.7       |
+| time/                   |             |
+|    fps                  | 835         |
+|    iterations           | 5           |
+|    time_elapsed         | 6           |
+|    total_timesteps      | 5120        |
+| train/                  |             |
+|    approx_kl            | 0.010370942 |
+|    clip_fraction        | 0.0979      |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.83       |
+|    explained_variance   | 0.642       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.681       |
+|    n_updates            | 40          |
+|    policy_gradient_loss | -0.0098     |
+|    std                  | 0.997       |
+|    value_loss           | 2.2         |
+-----------------------------------------
+Model saved to models/car_ppo.zip
+
+python -m car_sim.evaluate
+Goals reached: 0/20
+Collisions: 0/20
+Success rate: 0.0%
+Results saved to outputs/evaluation_results.csv
