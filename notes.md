@@ -89,3 +89,8 @@ Goals reached: 0/20
 Collisions: 0/20
 Success rate: 0.0%
 Results saved to outputs/evaluation_results.csv
+
+
+python -m car_sim.visualizer
+
+###### IT"SSSSSSSSS DONEEEEEEEEEEE #######
