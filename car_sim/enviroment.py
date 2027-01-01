@@ -12,14 +12,14 @@ from car_sim.settings import(
     WAYPOINT_RADIUS,
 )
 
-from car_sim.Vehicle import Vehicle
+from car_sim.vehicle import Vehicle
 from car_sim.world import DEFAULT_LAYOUT, GridWorld
 
 
-class CarNavigatinEnv(gym.Env):
+class CarNavigationEnv(gym.Env):
     metadata = {'render_modes': []}
 
-    def __init__(self layout=DEFAULT_LAYOUT, max_steps=MAX_EPISODE_STEPS):
+    def __init__(self, layout=DEFAULT_LAYOUT, max_steps=MAX_EPISODE_STEPS):
         super().__init__()
 
         self.world = GridWorld(layout)
@@ -38,24 +38,30 @@ class CarNavigatinEnv(gym.Env):
         self.max_steps = max_steps
 
         self.action_space = spaces.Box(
-            low=-1.0, high=-1.0, shape=(2,), dtype=np.float32
+            low=-1.0, 
+            high=1.0, 
+            shape=(2,), 
+            dtype=np.float32
         )
-        self.observaion_space = spaces.Box(
-            low=1.0, high=1.0, shape=(8,), dtype=np.float32
+        self.observation_space = spaces.Box(
+            low=-1.0, 
+            high=1.0, 
+            shape=(8,), 
+            dtype=np.float32
         )
 
         self.Vehicle = None
         self.waypoint_index = 1
         self.step_count = 0
 
-    def reset(self, speed=None, options=None):
+    def reset(self, seed=None, options=None):
         super().reset(seed=seed)
 
         start_x, start_y = self.world.cell_to_position(
             self.world.start_cell
         )
         self.waypoint_index = min(1, len(self.waypoints) - 1)
-        first_target_x, first_target_y = self.waypoints[self]
+        first_target_x, first_target_y = self.waypoints[self.waypoint_index]
 
         starting_heading = math.atan2(
             first_target_y - start_y,
@@ -67,9 +73,9 @@ class CarNavigatinEnv(gym.Env):
         self.Vehicle = Vehicle(start_x, start_y, starting_heading)
         self.step_count = 0
 
-        observaion = self._get_observation()
+        observation = self._get_observation()
         info = self._get_info()
-        return observaion, info
+        return observation, info
 
     def _current_waypoint(self):
         return self.waypoints[self.waypoint_index]
@@ -90,7 +96,7 @@ class CarNavigatinEnv(gym.Env):
     def _relative_angle_to(self, target_position):
         target_x, target_y = target_position
         difference_x = target_x - self.Vehicle.x 
-        difference_y = target_y = self.Vehicle.y 
+        difference_y = target_y - self.Vehicle.y 
 
         target_heading = math.atan2(difference_y, difference_x)
         angle_difference = target_heading - self.Vehicle.heading
@@ -126,7 +132,7 @@ class CarNavigatinEnv(gym.Env):
             len(self.waypoints) - 1, 1
         )
 
-        observaion = np,array(
+        observation = np.array(
             [
                 math.cos(waypoint_angle),
                 math.sin(waypoint_angle),
@@ -137,35 +143,86 @@ class CarNavigatinEnv(gym.Env):
                 distance_to_goal,
                 route_progress
             ],
-            dtype=np,float32
+            dtype=np.float32
         )
-        return np.clip(observaion, -1.0, 1.0).astype(np.float32)
+        return np.clip(observation, -1.0, 1.0).astype(np.float32)
 
     def _get_info(self):
-        return (
-            'position_x': self.vehicle.x,
-            'position_y'; self.vehicle.speed,
+        return {
+            'position_x': self.Vehicle.x,
+            'position_y': self.Vehicle.y,
+            'speed': self.Vehicle.speed,
             'waypoint_index': self.waypoint_index,
             'distance_to_goal': self._distance_to_goal(),
-        )
+        }
 
     def _has_collision(self):
-        currenr_cell = self.world.position_to_cell(
-            self.vehicle.x, self.vehicle.y
+        current_cell = self.world.position_to_cell(
+            self.Vehicle.x, self.Vehicle.y
         )
         return not self.world.is_walkable(current_cell)
 
     def step(self, action):
-        if self.vehicle is None:
+        if self.Vehicle is None:
             raise RuntimeError("Call reset() before step()")
 
         action = np.asarray(action, dtype=np.float32)
         if action.shape != (2,):
-            raise ValueError("The action mist contain two values.")
+            raise ValueError("The action musst containss two values.")
         action = np.clip(action, -1.0, 1.0)
 
         old_waypoint_index = self.waypoint_index
-        old_distance = self._distance_to_waypoint
+        old_distance = self._distance_to_waypoint()
 
-        self.vehicle.update(action, time_step)
-        
+        self.Vehicle.update(action, TIME_STEP)
+        self.step_count += 1
+
+        collision = self._has_collision()
+        if not collision:
+            self._advance_waypoint()
+
+        new_distance = self._distance_to_waypoint()
+
+        if self.waypoint_index == old_waypoint_index:
+            distance_progress = old_distance - new_distance
+        else:
+            distance_progress = 0.0
+
+        waypoint_angle = self._relative_angle_to(
+            self._current_waypoint()
+        )
+        aligment_reward = 0.02 * math.cos(waypoint_angle)
+
+        reward = (
+            4.0 * distance_progress
+            + aligment_reward
+            - 0.01
+        )
+
+        reached_goal = (
+            not collision
+            and self._distance_to_goal() <= GOAL_RADIUS
+        )
+        terminated = False
+
+        if collision:
+            reward -= 10.0
+            terminated = True 
+        elif reached_goal:
+            reward += 20.0
+            terminated = True
+
+        truncated = (
+            self.step_count >= self.max_steps
+            and not terminated
+        )
+
+        observation = self._get_observation()
+        info = self._get_info()
+        info.update({
+            'collision': collision,
+            'reached_goal': reached_goal,
+            'distance_progress': distance_progress,
+        })
+
+        return observation, reward, terminated, truncated, info
